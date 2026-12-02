@@ -8,6 +8,11 @@ from api.search_api import buscar_livros
 from api.authors_api import buscar_autor, buscar_obras_autor
 from api.subjects_api import buscar_assunto
 
+st.set_page_config(
+    page_title="Open Library",
+    page_icon="📖",
+    layout="wide"
+)
 
 st.title("Análise de dados literários")
 st.write("Pesquise livros na Open Library.")
