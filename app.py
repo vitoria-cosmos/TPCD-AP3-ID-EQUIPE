@@ -14,6 +14,8 @@ st.set_page_config(
     layout="wide"
 )
 
+st.sidebar.title("🔍 Realize a sua busca: ")
+
 st.title("Análise de dados literários")
 st.write("Pesquise livros na Open Library.")
 
