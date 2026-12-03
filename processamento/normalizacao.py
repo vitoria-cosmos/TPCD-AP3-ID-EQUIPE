@@ -67,7 +67,7 @@ def normalize_subject_works(works: Iterable[dict]) -> pd.DataFrame: #adaptar os 
         })
     return normalize_books(books)
 
-def normalize_author_works(entries: Iterable[dict]) -> pd.DataFrame: #Obras de Authors API em uma tabela
+def normalize_author_works(entries: Iterable[dict], name_author:str) -> pd.DataFrame: #Obras de Authors API em uma tabela
     rows = []
     for work in entries:
         if not isinstance(work, dict):
@@ -75,11 +75,12 @@ def normalize_author_works(entries: Iterable[dict]) -> pd.DataFrame: #Obras de A
         subjects = _string_list(work.get("subjects"))
         date = str(work.get("first_publish_date") or "Não informado")
         rows.append({
+            "Nome": name_author, 
             "Título": str(work.get("title") or "Título indisponível"),
             "Primeira publicação (texto)": date,
             "Assuntos": ", ".join(subjects[:4]) if subjects else "Não informado",
             "Link": _work_url(work.get("key", "")),
             "_assuntos": subjects,
         })
-    return pd.DataFrame(rows, columns=["Título", "Primeira publicação (texto)", "Assuntos", "Link", "_assuntos"])
+    return pd.DataFrame(rows, columns=["Nome", "Título", "Primeira publicação (texto)", "Assuntos", "Link", "_assuntos"])
 

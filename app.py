@@ -47,9 +47,9 @@ if st.sidebar.button("Pesquisar"):
         st.dataframe(df)
    
     if autor:
-        chave_autor = buscar_autor(autor)
+        chave_autor, nome_autor = buscar_autor(autor)
         obras = buscar_obras_autor(chave_autor)
-        df = normalize_author_works(obras)
+        df = normalize_author_works(obras, nome_autor)
         st.dataframe(df)
     if assunto:
         obras_assunto = buscar_assunto(assunto)

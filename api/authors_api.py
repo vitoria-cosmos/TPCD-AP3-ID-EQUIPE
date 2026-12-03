@@ -18,7 +18,7 @@ def buscar_autor(nome):
     if not dados["docs"]:
         return None
 
-    return dados["docs"][0]["key"]
+    return dados["docs"][0]["key"], dados["docs"][0]["name"]
 
 
 def buscar_obras_autor(author_key):
