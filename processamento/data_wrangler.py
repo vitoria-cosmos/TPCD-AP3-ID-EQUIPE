@@ -15,11 +15,48 @@ class DataWrangler():
         return pd.DataFrame(docs_treated, columns=docs_treated[0])
 
 
-    def extract_names_from_lists(self, list_of_names:list):
-        for registry in list_of_names:
+    def extract_names_from_lists(self, list_of_dicts:list):
+        for registry in list_of_dicts:
             for key, value in registry.items():
                 if isinstance(value, list):
                     if len(value) == 1:
-                        registry[key] = value[0]
-        return list_of_names
-            
+                        registry[key] = str(value[0].strip())
+        return list_of_dicts
+    
+
+    def language_frequencies(self, languages_data):
+        if languages_data is None:
+            return {}
+
+        if isinstance(languages_data, pd.Series):
+            if languages_data.empty:
+                return {}
+            items = languages_data.dropna().tolist()
+        elif isinstance(languages_data, [list, tuple]):
+            if len(languages_data) == 0:
+                return {}
+            items = list(languages_data)
+        else:
+            return {}
+
+        frequencies: dict[str, int] = {}
+
+        for item in items:
+            if item is None:
+                continue
+
+            if isinstance(item, (list, tuple, set)):
+                candidates = list(item)
+            elif isinstance(item, str):
+                candidates = [item]
+            else:
+                candidates = [str(item)]
+
+            for lang in candidates:
+                if lang is None:
+                    continue
+                cleaned = str(lang).strip()
+                if cleaned:
+                    frequencies[cleaned] = frequencies.get(cleaned, 0) + 1
+
+        return frequencies
