@@ -43,11 +43,10 @@ class SearchApi():
 
     def mode_language_top_read_by_year(self, year:int, fields:list[str]|None = None, limit:int = 50):
         default_fields = [
-            "key",
             "title",
             "author_name",
             "first_publish_year",
-            "already_read_count",
+            #"already_read_count",
             "language",
         ]
 
