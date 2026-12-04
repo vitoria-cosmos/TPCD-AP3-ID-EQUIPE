@@ -1,54 +1,69 @@
 import requests
 
-class SearchAPI():
-    def __init__(self):
-        self.__url="https://openlibrary.org/search.json"
-
+class SearchApi():
+    def __init__(self, timeout:int=15):
+        self.__url = "https://openlibrary.org/search.json"
+        self.timeout = timeout
+        self.session = requests.Session()
+    
     def get_url(self):
         return self.__url
+        
 
-    def request_author_key(self, author_name:str):
-        #complete_url = self.__url + f"?q={name_treated}&fields=author_key&limit=1"
-
-        parameters = {
-        "q": author_name,
-        "fields": "author_key",
-        "limit": 1
-        }
-
-        response = requests.get(self.__url, params=parameters, timeout=10)
-
+    def _request(self, params:dict):
+        clean_params = {}
+        for key, value in params.items():
+            if value is not None and value != "":
+                if type(value) == list:
+                    clean_params[key] = ",".join(value)
+                else:
+                    clean_params[key] = value    
+        
+        response = self.session.get(self.__url, params=clean_params, timeout=self.timeout)
         response.raise_for_status()
-
-        data = response.json()
-
-        first_response = data["docs"][0]
-        author_key = first_response.get("author_key", None)
-
-        return author_key[0] # author_key é uma lista de somente 1 elemento, por isso retornaremos seu único elemento.
+        return response.json()
 
 
-    def request_work_key(self, book_name:str):
+    def search_docs(self, query:str, fields:list[str] = None, sort:str|None = None, limit:int = 20, page:int|None = None):
+        if type(fields) == list:
+            fields_param = ",".join(fields)
+        else:
+            fields_param = fields
 
-        parameters = {
-        "q": book_name,
-        "fields": "key",
-        "limit": 1
+        params = {
+            "q": query,
+            "fields": fields_param,
+            "sort": sort,
+            "limit": limit,
+            "page": page,
         }
+        data = self._request(params)
+        return data.get("docs", [])
 
-        response = requests.get(self.__url, params=parameters, timeout=15)
 
-        response.raise_for_status()
+    def mode_language_top_read_by_year(self, year:int, fields:list[str]|None = None, limit:int = 50):
+        default_fields = [
+            "key",
+            "title",
+            "author_name",
+            "first_publish_year",
+            "already_read_count",
+            "language",
+        ]
 
-        data = response.json()
+        if fields:
+            fields_to_request = fields
+        else:
+            fields_to_request = default_fields
 
-        first_response = data["docs"][0]
-        work_key = first_response.get("key", None)
-
-        return work_key
+        return self.search_docs(
+            query = f"first_publish_year:{year}",
+            fields = fields_to_request,
+            sort = "already_read",
+            limit = limit,
+        )
 
 '''
-search_api = SearchAPI()
-print(search_api.request_author_key("James stewart"))
-print(search_api.request_work_key("O senhor Dos Aneis"))
+apisearch = SearchApi()
+print(apisearch.mode_language_top_read_by_year(1995, limit=100))
 '''
