@@ -12,6 +12,7 @@ from processamento.data_wrangler import (
 )
 from processamento.metrics import (
     aggregate_author_editions_by_subject,
+    calculate_author_editions_and_languages,
     calculate_avg_editions_by_period,
 )
 
@@ -97,13 +98,49 @@ def buscar_dados_autores(birth_q: str, n_authors: int, limit_works: int) -> tupl
             limit=limit_works,
         )
 
-        # Garante nome único caso dois resultados tenham o exato mesmo nome
         unique_name = name if name not in author_order else f"{name} ({clean_key})"
         author_order.append(unique_name)
         author_works_map[unique_name] = works
 
     df_agg = aggregate_author_editions_by_subject(author_works_map)
     return df_agg, author_order
+
+
+@st.cache_data
+def buscar_autores_edicoes_idiomas(birth_year: int, n_authors: int, limit_works: int) -> pd.DataFrame:
+    authors_api = AuthorsAPI()
+    search_api = SearchAPI()
+
+    authors = authors_api.search_authors(
+        query=f'birth_date:"{birth_year}"*',
+        sort=None,
+        limit=n_authors,
+    )
+    if not authors:
+        return pd.DataFrame()
+
+    author_order: list[str] = []
+    author_works_map: dict[str, list[dict]] = {}
+
+    for author in authors:
+        name = str(author.get("name") or "Autor desconhecido").strip()
+        key = str(author.get("key") or "").strip()
+        if not key:
+            continue
+
+        clean_key = key.replace("/authors/", "").strip()
+        works = search_api.search_docs(
+            query=f"author_key:{clean_key}",
+            fields=["key", "title", "author_name", "edition_count", "language"],
+            sort="editions",
+            limit=limit_works,
+        )
+
+        unique_name = name if name not in author_order else f"{name} ({clean_key})"
+        author_order.append(unique_name)
+        author_works_map[unique_name] = works
+
+    return calculate_author_editions_and_languages(author_works_map)
 
 
 # ==========================================
@@ -113,7 +150,7 @@ def render_tela_idiomas() -> None:
     st.title("📚 Livros mais lidos por Idioma")
 
     with st.sidebar:
-        st.subheader("Filtros — Idiomas")
+        st.subheader("Filtros - Idiomas")
         ano = st.number_input("Ano de publicação", min_value=1800, max_value=2026, value=1995)
         limite = st.slider("Livros analisados", min_value=10, max_value=200, value=100)
 
@@ -131,7 +168,7 @@ def render_tela_subjects() -> None:
     st.title("📊 Média de Edições por Período de 1ª Publicação")
 
     with st.sidebar:
-        st.subheader("Filtros — Assuntos")
+        st.subheader("Filtros - Assuntos")
         subject = st.text_input("Assunto (Subject)", value="Science Fiction")
         bin_size = st.selectbox(
             "Intervalo de anos",
@@ -157,12 +194,12 @@ def render_tela_subjects() -> None:
 # TELA 3: Edições por Autor e Subject
 # ==========================================
 def render_tela_autores_subjects() -> None:
-    st.title("🏛️ Edições Publicadas por Autor e Assunto (Subject)")
+    st.title("🏛️ Edições Publicadas por Autor(a) e Assunto (Subject)")
 
     with st.sidebar:
-        st.subheader("Filtros — Autores")
+        st.subheader("Filtros - Autores")
         birth_date = st.text_input(
-            "Data ou ano de nascimento do autor",
+            "Ano de Nascimento do Autor(a)",
             value="1892",
             help="Ex.: 1892, 1839, 1920-01-02",
         )
@@ -225,6 +262,87 @@ def render_tela_autores_subjects() -> None:
 
 
 # ==========================================
+# TELA 4: Scatter Plot — Publicações vs. Línguas Diferentes
+# ==========================================
+def render_tela_scatter_autores() -> None:
+    st.title("🌐 Publicações vs. Línguas Diferentes por Autor")
+
+    with st.sidebar:
+        st.subheader("Filtros - Dispersão por Autor(a)")
+        birth_year = st.number_input(
+            "Ano de Nascimento do(a) Autor(a)",
+            min_value=1500,
+            max_value=2026,
+            value=1892,
+            step=1,
+        )
+        num_autores = st.slider(
+            "Quantidade de autores",
+            min_value=1,
+            max_value=10,
+            value=6,
+        )
+        max_livros = st.slider(
+            "Máximo de obras por autor",
+            min_value=10,
+            max_value=200,
+            value=100,
+        )
+
+    df_scatter = buscar_autores_edicoes_idiomas(
+        int(birth_year),
+        int(num_autores),
+        int(max_livros),
+    )
+
+    if df_scatter.empty:
+        st.warning(f"Nenhum autor ou obra encontrada para o ano de nascimento {int(birth_year)}.")
+        return
+
+    points = (
+        alt.Chart(df_scatter)
+        .mark_circle(size=140, opacity=0.85)
+        .encode(
+            x=alt.X(
+                "total_editions:Q",
+                title="Quantidade de Publicações",
+            ),
+            y=alt.Y(
+                "unique_languages_count:Q",
+                title="Quantidade de Línguas Diferentes",
+            ),
+            color=alt.Color("author:N", title="Autor"),
+            tooltip=[
+                alt.Tooltip("author:N", title="Autor"),
+                alt.Tooltip("total_editions:Q", title="Total de Publicações"),
+                alt.Tooltip("unique_languages_count:Q", title="Línguas Diferentes"),
+                alt.Tooltip("books_count:Q", title="Obras Analisadas"),
+                alt.Tooltip("languages_list:N", title="Idiomas (ISO)"),
+            ],
+        )
+    )
+
+    labels = (
+        alt.Chart(df_scatter)
+        .mark_text(align="left", dx=8, dy=-4, fontSize=11)
+        .encode(
+            x="total_editions:Q",
+            y="unique_languages_count:Q",
+            text="author:N",
+        )
+    )
+
+    st.altair_chart((points + labels).properties(height=460), use_container_width=True)
+
+    with st.expander("📋 Ver Tabela de Autores, Edições e Línguas"):
+        st.dataframe(
+            df_scatter.sort_values(by="total_editions", ascending=False),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+
+# ==========================================
 # MENU DE NAVEGAÇÃO (Barra Lateral)
 # ==========================================
 def main() -> None:
@@ -236,6 +354,7 @@ def main() -> None:
                 "📚 Idiomas mais lidos",
                 "📊 Edições por Assunto",
                 "🏛️ Edições por Autor e Subject",
+                "🌐 Publicações vs. Línguas",
             ],
         )
         st.divider()
@@ -246,6 +365,8 @@ def main() -> None:
         render_tela_subjects()
     elif pagina_selecionada == "🏛️ Edições por Autor e Subject":
         render_tela_autores_subjects()
+    elif pagina_selecionada == "🌐 Publicações vs. Línguas":
+        render_tela_scatter_autores()
 
 
 if __name__ == "__main__":
