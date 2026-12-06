@@ -1,20 +1,17 @@
-import altair as alt
 import pandas as pd
 import streamlit as st
 
 from OpenLibrary_APIs_Client.Authors_API import AuthorsAPI
 from OpenLibrary_APIs_Client.Search_API import SearchAPI
 from OpenLibrary_APIs_Client.Subjects_API import SubjectsAPI
-from processamento.data_wrangler import (
-    MACRO_AREA_COLORS,
-    SUBJECT_MAPPING_TABLE,
-    DataWrangler,
-)
-from processamento.metrics import (
-    aggregate_author_editions_by_subject,
-    calculate_author_editions_and_languages,
-    calculate_avg_editions_by_period,
-)
+from processamento.data_wrangler import DataWrangler, SUBJECT_MAPPING_TABLE
+
+from processamento.metrics import aggregate_author_editions_by_subject,\
+    calculate_author_editions_and_languages,\
+    calculate_avg_editions_by_period
+
+from visualizacoes.graphics import criar_grafico_edicoes_por_autor_subject,\
+    criar_grafico_scatter_autores_idiomas
 
 st.set_page_config(page_title="Painel OpenLibrary", layout="wide")
 
@@ -165,7 +162,7 @@ def render_tela_idiomas() -> None:
 # TELA 2: Média de Edições por Assunto
 # ==========================================
 def render_tela_subjects() -> None:
-    st.title("📊 Média de Edições por Período de 1ª Publicação")
+    st.title("📊 Média de Edições por Ano de 1ª Publicação")
 
     with st.sidebar:
         st.subheader("Filtros - Assuntos")
@@ -194,7 +191,7 @@ def render_tela_subjects() -> None:
 # TELA 3: Edições por Autor e Subject
 # ==========================================
 def render_tela_autores_subjects() -> None:
-    st.title("🏛️ Edições Publicadas por Autor(a) e Assunto (Subject)")
+    st.title("🏛️ Edições Publicadas por Autor(a) e Assunto")
 
     with st.sidebar:
         st.subheader("Filtros - Autores")
@@ -212,40 +209,7 @@ def render_tela_autores_subjects() -> None:
         st.warning(f"Nenhum autor ou obra encontrada para nascimento '{birth_date}'.")
         return
 
-    domains = list(MACRO_AREA_COLORS.keys())
-    ranges = [MACRO_AREA_COLORS[area] for area in domains]
-
-    chart = (
-        alt.Chart(df_plot)
-        .mark_bar(stroke="white", strokeWidth=0.8)
-        .encode(
-            x=alt.X(
-                "author:N",
-                sort=author_order,
-                title="Autor (ordenado por relevância)",
-            ),
-            y=alt.Y(
-                "total_editions:Q",
-                stack="zero",
-                title="Quantidade de Edições Publicadas",
-            ),
-            color=alt.Color(
-                "macro_area:N",
-                scale=alt.Scale(domain=domains, range=ranges),
-                title="Área Correlata",
-            ),
-            order=alt.Order("subject:N"),
-            tooltip=[
-                alt.Tooltip("author:N", title="Autor"),
-                alt.Tooltip("subject:N", title="Subject"),
-                alt.Tooltip("macro_area:N", title="Área Correlata"),
-                alt.Tooltip("total_editions:Q", title="Edições"),
-                alt.Tooltip("book_count:Q", title="Obras"),
-            ],
-        )
-        .properties(height=460)
-    )
-
+    chart = criar_grafico_edicoes_por_autor_subject(df_plot, author_order)
     st.altair_chart(chart, use_container_width=True)
 
     with st.expander("📋 Ver Detalhamento e Tabela de Mapeamento de Subjects"):
@@ -299,40 +263,8 @@ def render_tela_scatter_autores() -> None:
         st.warning(f"Nenhum autor ou obra encontrada para o ano de nascimento {int(birth_year)}.")
         return
 
-    points = (
-        alt.Chart(df_scatter)
-        .mark_circle(size=140, opacity=0.85)
-        .encode(
-            x=alt.X(
-                "total_editions:Q",
-                title="Quantidade de Publicações",
-            ),
-            y=alt.Y(
-                "unique_languages_count:Q",
-                title="Quantidade de Línguas Diferentes",
-            ),
-            color=alt.Color("author:N", title="Autor"),
-            tooltip=[
-                alt.Tooltip("author:N", title="Autor"),
-                alt.Tooltip("total_editions:Q", title="Total de Publicações"),
-                alt.Tooltip("unique_languages_count:Q", title="Línguas Diferentes"),
-                alt.Tooltip("books_count:Q", title="Obras Analisadas"),
-                alt.Tooltip("languages_list:N", title="Idiomas (ISO)"),
-            ],
-        )
-    )
-
-    labels = (
-        alt.Chart(df_scatter)
-        .mark_text(align="left", dx=8, dy=-4, fontSize=11)
-        .encode(
-            x="total_editions:Q",
-            y="unique_languages_count:Q",
-            text="author:N",
-        )
-    )
-
-    st.altair_chart((points + labels).properties(height=460), use_container_width=True)
+    chart = criar_grafico_scatter_autores_idiomas(df_scatter)
+    st.altair_chart(chart, use_container_width=True)
 
     with st.expander("📋 Ver Tabela de Autores, Edições e Línguas"):
         st.dataframe(
