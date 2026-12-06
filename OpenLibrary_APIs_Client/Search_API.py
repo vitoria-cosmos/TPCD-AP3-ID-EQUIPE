@@ -61,3 +61,13 @@ class SearchAPI():
             sort = "already_read",
             limit = limit,
         )
+
+
+    def search_works_by_author_key(self, author_key: str, limit: int = 100) -> list[dict]:
+        clean_key = author_key.replace("/authors/", "").strip()
+        return self.search_docs(
+            query=f"author_key:{clean_key}",
+            fields=["key", "title", "author_name", "edition_count", "subject"],
+            sort="editions",
+            limit=limit,
+        )

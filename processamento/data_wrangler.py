@@ -1,6 +1,52 @@
 import pandas as pd
 from functools import reduce
 
+
+SUBJECT_MAPPING_TABLE: list[dict[str, object]] = [
+    # Ficção (diferentes subgêneros => mesma cor de macroárea)
+    {"subject_label": "Ficção Científica", "macro_area": "Ficção", "keywords": ["science fiction", "sci-fi", "cyberpunk", "dystopia", "space opera", "time travel"]},
+    {"subject_label": "Fantasia", "macro_area": "Ficção", "keywords": ["fantasy", "magic", "wizards", "dragons", "mythology", "fairy tales"]},
+    {"subject_label": "Suspense e Mistério", "macro_area": "Ficção", "keywords": ["mystery", "detective", "thriller", "crime", "suspense", "noir", "espionage"]},
+    {"subject_label": "Terror e Gótico", "macro_area": "Ficção", "keywords": ["horror", "ghost", "vampires", "gothic", "supernatural"]},
+    {"subject_label": "Ficção Histórica e Aventura", "macro_area": "Ficção", "keywords": ["historical fiction", "adventure", "war stories", "western"]},
+    {"subject_label": "Ficção Geral / Contos", "macro_area": "Ficção", "keywords": ["fiction", "short stories", "novels", "novella", "juvenile fiction", "young adult"]},
+
+    # Literatura Clássica, Romance, Drama e Poesia
+    {"subject_label": "Literatura Clássica", "macro_area": "Literatura & Artes", "keywords": ["classics", "classical literature", "world literature", "ancient literature"]},
+    {"subject_label": "Romance", "macro_area": "Literatura & Artes", "keywords": ["romance", "love stories", "romantic"]},
+    {"subject_label": "Drama e Teatro", "macro_area": "Literatura & Artes", "keywords": ["drama", "plays", "theater", "theatre", "tragedy", "comedy"]},
+    {"subject_label": "Poesia", "macro_area": "Literatura & Artes", "keywords": ["poetry", "poems", "poets", "sonnets"]},
+
+    # Ciências Sociais e Humanas
+    {"subject_label": "História", "macro_area": "Ciências Sociais & Humanas", "keywords": ["history", "civilization", "world war", "ancient", "medieval", "historiography"]},
+    {"subject_label": "Sociologia e Antropologia", "macro_area": "Ciências Sociais & Humanas", "keywords": ["sociology", "anthropology", "social conditions", "culture", "society", "social sciences"]},
+    {"subject_label": "Filosofia e Religião", "macro_area": "Ciências Sociais & Humanas", "keywords": ["philosophy", "ethics", "logic", "metaphysics", "religion", "theology", "spirituality"]},
+    {"subject_label": "Política, Direito e Economia", "macro_area": "Ciências Sociais & Humanas", "keywords": ["politics", "political science", "government", "law", "economics", "economy", "finance"]},
+    {"subject_label": "Psicologia e Educação", "macro_area": "Ciências Sociais & Humanas", "keywords": ["psychology", "psychoanalysis", "education", "pedagogy", "teaching"]},
+
+    # Biografias e Memórias
+    {"subject_label": "Biografias e Memórias", "macro_area": "Biografias & Relatos", "keywords": ["biography", "biographies", "autobiography", "memoirs", "diaries", "correspondence", "letters"]},
+
+    # Ciências Exatas e Tecnologia
+    {"subject_label": "Matemática e Estatística", "macro_area": "Exatas & Tecnologia", "keywords": ["mathematics", "math", "algebra", "calculus", "geometry", "statistics", "probability"]},
+    {"subject_label": "Física, Química e Astronomia", "macro_area": "Exatas & Tecnologia", "keywords": ["physics", "chemistry", "astronomy", "astrophysics", "cosmology", "mechanics"]},
+    {"subject_label": "Tecnologia e Computação", "macro_area": "Exatas & Tecnologia", "keywords": ["computer", "computing", "programming", "software", "technology", "engineering", "artificial intelligence", "data"]},
+
+    # Ciências Biológicas e Saúde
+    {"subject_label": "Ciências Biológicas e Saúde", "macro_area": "Biológicas & Saúde", "keywords": ["biology", "botany", "zoology", "ecology", "evolution", "genetics", "medicine", "health", "anatomy"]},
+]
+
+MACRO_AREA_COLORS: dict[str, str] = {
+    "Ficção": "#2E6F95",                     # Azul petróleo
+    "Literatura & Artes": "#9B5DE5",         # Roxo
+    "Ciências Sociais & Humanas": "#E07A5F", # Terracota
+    "Biografias & Relatos": "#F2CC8F",       # Âmbar suave
+    "Exatas & Tecnologia": "#2A9D8F",        # Verde-água
+    "Biológicas & Saúde": "#52B788",         # Verde folha
+    "Não Identificado": "#ADB5BD",           # Cinza neutro
+}
+
+
 class DataWrangler():
     def __init__(self):
         pass
@@ -222,7 +268,7 @@ class DataWrangler():
 
 
 
-    # --- ETAPA 1: Discretização Dinâmica do Ano de 1ª Publicação ---
+    # Discretização Dinâmica do Ano de 1ª Publicação
     def _categorize_year_bin(self, year: int | float, bin_size: int) -> str:
         year_int = int(year)
         start_year = (year_int // bin_size) * bin_size
@@ -230,7 +276,7 @@ class DataWrangler():
         return f"{start_year}-{end_year}"
 
     
-    # --- ETAPA 3: Pivotagem para Colunas Dinâmicas por Intervalo ---
+    # Pivotagem para Colunas Dinâmicas por Intervalo
     def build_period_columns_df(self, long_avg_df: pd.DataFrame) -> pd.DataFrame:
         """
         Transforma as faixas temporais em colunas dinâmicas conforme o range de anos encontrado.
@@ -243,3 +289,26 @@ class DataWrangler():
         pivot_df.columns.name = None
         return pivot_df
     
+
+    def classify_book_subject(self, raw_subjects: object) -> tuple[str, str]:
+        """
+        Recebe o campo 'subject' de uma obra e retorna (subject_classificado, macro_area).
+        Retorna ('Não identificado', 'Não Identificado') quando ausente ou sem correspondência.
+        """
+        if isinstance(raw_subjects, (list, tuple, set)):
+            tags = [str(s).strip().lower() for s in raw_subjects if s and str(s).strip()]
+        elif isinstance(raw_subjects, str) and raw_subjects.strip():
+            tags = [raw_subjects.strip().lower()]
+        else:
+            return "Não identificado", "Não Identificado"
+
+        if not tags:
+            return "Não identificado", "Não Identificado"
+
+        joined_tags = " | ".join(tags)
+        for rule in SUBJECT_MAPPING_TABLE:
+            for kw in rule["keywords"]:
+                if kw in joined_tags:
+                    return str(rule["subject_label"]), str(rule["macro_area"])
+
+        return "Não identificado", "Não Identificado"

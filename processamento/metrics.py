@@ -3,6 +3,7 @@ import pandas as pd
 import math
 from functools import reduce
 
+
 def calculate_avg_editions_by_period(
         df: pd.DataFrame,
         subject: str,
@@ -69,3 +70,69 @@ def calculate_avg_editions_by_period(
         ]
 
         return pd.DataFrame(result_rows)
+
+
+def aggregate_author_editions_by_subject(author_works_map: dict[str, list[dict]]) -> pd.DataFrame:
+    """
+    Recebe {nome_autor: lista_de_obras} e retorna um DataFrame com colunas:
+    ['author', 'subject', 'macro_area', 'total_editions', 'book_count']
+    """
+    dw = DataWrangler()
+    normalized_rows: list[dict] = []
+
+    for author_name, works in author_works_map.items():
+        seen_keys: set[str] = set()
+        for work in works:
+            work_key = str(work.get("key") or work.get("title") or "")
+            if work_key in seen_keys:
+                continue
+            seen_keys.add(work_key)
+
+            editions = work.get("edition_count", 0)
+            if editions is None or (isinstance(editions, float) and math.isnan(editions)):
+                editions = 0
+
+            subject_label, macro_area = dw.classify_book_subject(work.get("subject"))
+            normalized_rows.append({
+                "author": author_name,
+                "subject": subject_label,
+                "macro_area": macro_area,
+                "edition_count": int(editions),
+            })
+
+    # FILTER: mantém registros válidos
+    valid_rows = list(filter(lambda r: r["edition_count"] >= 0, normalized_rows))
+    if not valid_rows:
+        return pd.DataFrame()
+
+    # MAP: projeta para chave (author, subject, macro_area) -> (edition_count, 1)
+    mapped = list(map(
+        lambda r: ((r["author"], r["subject"], r["macro_area"]), (r["edition_count"], 1)),
+        valid_rows,
+    ))
+
+    # REDUCE: soma edições e quantidade de obras por (autor, subject, macro_area)
+    aggregated = reduce(
+        lambda acc, item: {
+            **acc,
+            item[0]: (
+                acc.get(item[0], (0, 0))[0] + item[1][0],
+                acc.get(item[0], (0, 0))[1] + item[1][1],
+            ),
+        },
+        mapped,
+        {},
+    )
+
+    result = [
+        {
+            "author": author,
+            "subject": subject,
+            "macro_area": macro_area,
+            "total_editions": total_ed,
+            "book_count": books,
+        }
+        for (author, subject, macro_area), (total_ed, books) in aggregated.items()
+    ]
+
+    return pd.DataFrame(result)
