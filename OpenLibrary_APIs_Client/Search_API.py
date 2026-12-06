@@ -1,6 +1,6 @@
 import requests
 
-class SearchApi():
+class SearchAPI():
     def __init__(self, timeout:int=15):
         self.__url = "https://openlibrary.org/search.json"
         self.timeout = timeout
