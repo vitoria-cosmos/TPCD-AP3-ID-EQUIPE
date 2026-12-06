@@ -12,6 +12,8 @@ class DataWrangler():
                     if len(value) == 1:
                         registry[key] = value[0]
         return pd.DataFrame(list_of_dictionarys, columns=list_of_dictionarys[0])'''
+        if not list_of_dictionarys:
+            return pd.DataFrame()
         docs_treated = self.extract_names_from_lists(list_of_dictionarys)
         return pd.DataFrame(docs_treated, columns=docs_treated[0])
 
@@ -187,3 +189,57 @@ class DataWrangler():
             rows.append(row_data)
 
         return pd.DataFrame(rows)
+
+
+    def _categorize_year_bin(self, year:int, bin_size:int = 100) -> str:
+        year_int = int(year)
+        start_year = (year_int // bin_size) * bin_size
+        end_year = start_year + bin_size - 1
+        return f"{start_year}-{end_year}"
+
+
+    def _flatten_subject_records(self, df:pd.DataFrame, bin_size:int) -> list[dict]:
+        records = []
+        for _, row in df.iterrows():
+            subjects = row.get("subject")
+            year = row.get("first_publish_year")
+            editions = row.get("edition_count")
+
+            if isinstance(subjects, (list, tuple, set)):
+                subject_list = [str(s).strip() for s in subjects if s]
+            elif isinstance(subjects, str) and subjects.strip():
+                subject_list = [subjects.strip()]
+            else:
+                subject_list = []
+
+            for subj in subject_list:
+                records.append({
+                    "subject": subj,
+                    "period": self._categorize_year_bin(year, bin_size) if pd.notna(year) else None,
+                    "edition_count": editions
+                })
+        return records
+
+
+
+    # --- ETAPA 1: Discretização Dinâmica do Ano de 1ª Publicação ---
+    def _categorize_year_bin(self, year: int | float, bin_size: int) -> str:
+        year_int = int(year)
+        start_year = (year_int // bin_size) * bin_size
+        end_year = start_year + bin_size - 1
+        return f"{start_year}-{end_year}"
+
+    
+    # --- ETAPA 3: Pivotagem para Colunas Dinâmicas por Intervalo ---
+    def build_period_columns_df(self, long_avg_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Transforma as faixas temporais em colunas dinâmicas conforme o range de anos encontrado.
+        """
+        if long_avg_df.empty:
+            return pd.DataFrame()
+
+        pivot_df = long_avg_df.pivot(index="subject", columns="period", values="avg_editions")
+        pivot_df = pivot_df.reindex(sorted(pivot_df.columns), axis=1).reset_index()
+        pivot_df.columns.name = None
+        return pivot_df
+    
