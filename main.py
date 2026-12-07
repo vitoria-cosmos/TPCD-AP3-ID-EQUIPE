@@ -206,7 +206,7 @@ def render_tela_autores_subjects() -> None:
         birth_date = st.text_input(
             "Ano de Nascimento do Autor(a)",
             value="1892",
-            help="Ex.: 1892, 1839, 1920-01-02",
+            help="Ex.: 1892, 1839, 1920",
         )
         num_autores = st.slider("Quantidade de autores", min_value=1, max_value=5, value=3)
         max_livros = st.slider("Máximo de obras por autor", min_value=20, max_value=200, value=100)
