@@ -32,6 +32,7 @@ def buscar_idiomas(year: int, limit: int) -> pd.DataFrame:
 
     wr = DataWrangler()
     df = wr.convert_to_dataframe(docs)
+
     if df.empty or "language" not in df.columns:
         return pd.DataFrame()
 
@@ -155,6 +156,7 @@ def render_tela_idiomas() -> None:
     if summary_df.empty:
         st.warning(f"Nenhum dado encontrado para o ano {int(ano)}.")
     else:
+        summary_df.columns = ['Língua', 'freq.', 'Nome Autor(a)', 'Amostra de Livros']
         st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
 
