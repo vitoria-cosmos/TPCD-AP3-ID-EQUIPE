@@ -185,8 +185,14 @@ def render_tela_subjects() -> None:
         st.subheader("Tabela por Intervalo Temporal")
         st.dataframe(wide_df, use_container_width=True, hide_index=True)
 
-        st.subheader("Histograma de Média de Edições")
-        st.bar_chart(data=long_df, x="period", y="avg_editions", use_container_width=True)
+        st.subheader("Média de Edições em Espaços Temporais")
+        df_plot = long_df.rename(
+            columns={
+                "period": "Periodo (em anos)",
+                "avg_editions": "Média de Edições"
+            }
+)
+        st.bar_chart(data=df_plot, x="Periodo (em anos)", y="Média de Edições", use_container_width=True)
 
 
 # ==========================================
