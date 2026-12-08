@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from processamento.data_wrangler import DataWrangler
+from processing.data_wrangler import DataWrangler
 
 
 def test_convert_to_dataframe_vazio_retorna_df_vazio():

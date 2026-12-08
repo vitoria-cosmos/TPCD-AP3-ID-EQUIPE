@@ -2,8 +2,8 @@ import pytest
 import requests
 
 from conftest import FakeResponse
-from OpenLibrary_APIs_Client.authors_api import AuthorsAPI
-from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
+from openlibrary_api_client.authors_api import AuthorsAPI
+from openlibrary_api_client.exceptions import OpenLibraryAPIError
 
 
 def test_search_authors_retorna_docs_e_filtra_params_vazios(monkeypatch, fake_session):

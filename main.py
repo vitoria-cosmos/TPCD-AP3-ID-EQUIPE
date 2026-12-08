@@ -1,12 +1,12 @@
 import pandas as pd
 import streamlit as st
 
-from OpenLibrary_APIs_Client.authors_api import AuthorsAPI
-from OpenLibrary_APIs_Client.search_api import SearchAPI
-from OpenLibrary_APIs_Client.subjects_api import SubjectsAPI
-from processamento.data_wrangler import DataWrangler, SUBJECT_MAPPING_TABLE
+from openlibrary_api_client.authors_api import AuthorsAPI
+from openlibrary_api_client.search_api import SearchAPI
+from openlibrary_api_client.subjects_api import SubjectsAPI
+from processing.data_wrangler import DataWrangler, SUBJECT_MAPPING_TABLE
 
-from processamento.metrics import aggregate_author_editions_by_subject,\
+from processing.metrics import aggregate_author_editions_by_subject,\
     calculate_author_editions_and_languages,\
     calculate_avg_editions_by_period
 

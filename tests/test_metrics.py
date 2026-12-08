@@ -2,7 +2,7 @@ import math
 import pandas as pd
 import pytest
 
-from processamento.metrics import aggregate_author_editions_by_subject,\
+from processing.metrics import aggregate_author_editions_by_subject,\
     calculate_author_editions_and_languages,\
     calculate_avg_editions_by_period
 

@@ -1,7 +1,7 @@
 import altair as alt
 import pandas as pd
 
-from processamento.data_wrangler import MACRO_AREA_COLORS
+from processing.data_wrangler import MACRO_AREA_COLORS
 
 
 def criar_grafico_edicoes_por_autor_subject(

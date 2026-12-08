@@ -2,8 +2,8 @@ import pytest
 import requests
 
 from conftest import FakeResponse
-from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
-from OpenLibrary_APIs_Client.subjects_api import SubjectsAPI
+from openlibrary_api_client.exceptions import OpenLibraryAPIError
+from openlibrary_api_client.subjects_api import SubjectsAPI
 
 
 def test_search_by_subject_formata_url_params_e_retorna_works(monkeypatch, fake_session):

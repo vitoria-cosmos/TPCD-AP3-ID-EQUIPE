@@ -1,5 +1,5 @@
 import requests
-from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
+from openlibrary_api_client.exceptions import OpenLibraryAPIError
 
 
 class SubjectsAPI:

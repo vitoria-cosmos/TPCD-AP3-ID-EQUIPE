@@ -1,4 +1,4 @@
-from processamento.data_wrangler import DataWrangler
+from processing.data_wrangler import DataWrangler
 import pandas as pd
 import math
 from functools import reduce
