@@ -10,7 +10,7 @@ from processing.metrics import aggregate_author_editions_by_subject,\
     calculate_author_editions_and_languages,\
     calculate_avg_editions_by_period
 
-from visualizacoes.graphics import criar_grafico_edicoes_por_autor_subject,\
+from views.graphics import criar_grafico_edicoes_por_autor_subject,\
     criar_grafico_scatter_autores_idiomas
 
 st.set_page_config(page_title="Painel OpenLibrary", layout="wide")
