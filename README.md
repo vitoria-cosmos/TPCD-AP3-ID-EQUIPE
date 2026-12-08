@@ -15,7 +15,7 @@ Na raiz do repositório do projeto, inicie a aplicação com o framework Streaml
 
 ```streamlit run main.py```
 
-Ao proceder, o framework iniciará execução no localhost na porta pré-configurada ou especificada no argumento do comando imediatamente anterior. Após isso, o usuário verá a tela da aplicação em seu navegador, a qual é composta por: uma visualização principal - ao todo são quatro (04) visualizações - e uma barra lateral à esquerda - contendo o menu de navegação e os parâmetros interativos das visualizações.
+Ao proceder, o framework iniciará execução no localhost na porta pré-configurada ou especificada no argumento do comando imediatamente anterior. Após isso, o usuário verá a tela da aplicação em seu navegador, a qual é composta por: uma visualização principal - ao todo são quatro visualizações - e uma barra lateral à esquerda - contendo o menu de navegação e os parâmetros interativos das visualizações.
 
 #### As visualizações disponíveis são:
 
@@ -33,3 +33,12 @@ Ao proceder, o framework iniciará execução no localhost na porta pré-configu
     
 **-- Gráfico de Dispersão --**
     🌐 Publicações vs. Línguas: relaciona, por autor, o total de edições publicadas com a quantidade de idiomas distintos das obras dos autores em um gráfico de dispersão. Recebe os mesmos parâmetros interativos do usuário que a exibição anterior (Edições por Autor e Assunto).
+
+
+### 3 - Execução dos testes unitários
+
+Parâmetro -v (_verbose_): exibe os resultados de cada teste na saída padrão, indicando o teste realizado.
+
+PYTHONPATH: variável de ambiente criada temporariamente, somente para o comando atual, que define o caminho da raiz do projeto, a fim dos testes serem encontrados devidamente pelo pytest. Portanto, **o seguinte comando deve ser executado na raiz do projeto:**
+
+```PYTHONPATH=. pytest -v```
