@@ -3,7 +3,7 @@ import requests
 
 from conftest import FakeResponse
 from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
-from OpenLibrary_APIs_Client.Search_API import SearchAPI
+from OpenLibrary_APIs_Client.search_api import SearchAPI
 
 
 def test_search_docs_retorna_docs_e_filtra_params_vazios(monkeypatch, fake_session):

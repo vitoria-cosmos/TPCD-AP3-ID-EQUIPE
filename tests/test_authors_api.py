@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from conftest import FakeResponse
-from OpenLibrary_APIs_Client.Authors_API import AuthorsAPI
+from OpenLibrary_APIs_Client.authors_api import AuthorsAPI
 from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
 
 

@@ -1,9 +1,9 @@
 import pandas as pd
 import streamlit as st
 
-from OpenLibrary_APIs_Client.Authors_API import AuthorsAPI
-from OpenLibrary_APIs_Client.Search_API import SearchAPI
-from OpenLibrary_APIs_Client.Subjects_API import SubjectsAPI
+from OpenLibrary_APIs_Client.authors_api import AuthorsAPI
+from OpenLibrary_APIs_Client.search_api import SearchAPI
+from OpenLibrary_APIs_Client.subjects_api import SubjectsAPI
 from processamento.data_wrangler import DataWrangler, SUBJECT_MAPPING_TABLE
 
 from processamento.metrics import aggregate_author_editions_by_subject,\

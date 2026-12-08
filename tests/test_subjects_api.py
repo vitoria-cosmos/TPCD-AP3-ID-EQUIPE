@@ -3,7 +3,7 @@ import requests
 
 from conftest import FakeResponse
 from OpenLibrary_APIs_Client.exceptions import OpenLibraryAPIError
-from OpenLibrary_APIs_Client.Subjects_API import SubjectsAPI
+from OpenLibrary_APIs_Client.subjects_api import SubjectsAPI
 
 
 def test_search_by_subject_formata_url_params_e_retorna_works(monkeypatch, fake_session):
@@ -36,7 +36,7 @@ def test_search_by_subject_formata_url_params_e_retorna_works(monkeypatch, fake_
     assert fake_session.last_call["timeout"] == 15
 
 
-def test_search_by_subject_padrao_converte_booleanos_none_para_string(monkeypatch, fake_session):
+def test_search_by_subject_padrao_omite_parametros_none(monkeypatch, fake_session):
     fake_session._response = FakeResponse(status_code=200, payload={"works": []})
 
     api = SubjectsAPI()
@@ -48,9 +48,6 @@ def test_search_by_subject_padrao_converte_booleanos_none_para_string(monkeypatc
     assert fake_session.last_call["params"] == {
         "limit": 200,
         "offset": 0,
-        "details": "none",
-        "ebooks": "none",
-        "published_in": None,
     }
 
 
@@ -88,6 +85,7 @@ def test_search_by_subject_404_retorna_lista_vazia(monkeypatch, fake_session):
         FakeResponse(status_code=200, payload=["nao_e_dict"]),
     ],
 )
+
 def test_search_by_subject_levanta_open_library_api_error_em_falhas(
     monkeypatch, fake_session, falha
 ):
